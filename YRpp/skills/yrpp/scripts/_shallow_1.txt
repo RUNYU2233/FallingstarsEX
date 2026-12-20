@@ -1,0 +1,13 @@
+AlphaLightingRemapClass.h
+CCToolTip.h
+CommandClass.h
+Dir.h
+DropPodLocomotionClass.h
+GetCDClass.h
+Helpers/EnumFlags.h
+Helpers/VTable.h
+LinkClass.h
+PreviewClass.h
+SideClass.h
+TargetClass.h
+WWMessageBox.h

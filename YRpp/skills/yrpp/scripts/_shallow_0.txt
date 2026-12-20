@@ -1,0 +1,14 @@
+AircraftTrackerClass.h
+CampaignClass.h
+ColorListClass.h
+CRC.h
+DropListClass.h
+GenericList.h
+Helpers/CompileTime.h
+Helpers/String.h
+IsometricTileClass.h
+Powerups.h
+ScriptClass.h
+SystemData.h
+WaypointPathClass.h
+YRPPCore.h

@@ -1,0 +1,4 @@
+﻿GeneralDefinitions.h
+HouseClass.h
+OwnerDraw.h
+RulesClass.h

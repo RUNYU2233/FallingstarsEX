@@ -28,9 +28,23 @@ namespace FS
 		virtual void OnLoad() { }
 
 		/// <summary>Called during scenario/INI load so the module can read its
-		/// configuration. Wire a hook on the game's INI-load routine to call
-		/// FS::DispatchLoadFromINI (see docs/Structure.md).</summary>
+		/// configuration. See FS::DispatchScenarioLoad (FallingStars.cpp) - it is
+		/// wired to the game's TriggerTypeClass::LoadFromINIList hook.</summary>
 		virtual void LoadFromINI(CCINIClass* pINI) { (void)pINI; }
+
+		/// <summary>
+		/// Called once per scenario load, BEFORE any LoadFromINI on any module.
+		/// Modules that cache game pointers (TActionClass*, TEventClass*,
+		/// TechnoClass*, page definitions...) must drop them here - they are all
+		/// invalidated when the previous scenario is torn down.
+		/// </summary>
+		virtual void OnScenarioClear() { }
+
+		/// <summary>
+		/// Called once per scenario load, AFTER every module's OnScenarioClear.
+		/// Default forwards to LoadFromINI so existing modules keep working.
+		/// </summary>
+		virtual void OnScenarioLoad(CCINIClass* pINI) { LoadFromINI(pINI); }
 	};
 
 	/// <summary>
@@ -57,10 +71,24 @@ namespace FS
 				pModule->OnLoad();
 		}
 
-		static void LoadFromINIAll(CCINIClass* pINI)
+		/// <summary>
+		/// First pass of a scenario load: every module drops the game pointers it
+		/// cached from the previous scenario. Runs before ANY LoadScenarioAll so a
+		/// module never reads half-cleared state left by another one.
+		/// </summary>
+		static void ClearAll()
 		{
 			for (IModule* pModule : s_modules)
-				pModule->LoadFromINI(pINI);
+				pModule->OnScenarioClear();
+		}
+
+		/// <summary>
+		/// Second pass of a scenario load: every module reads this scenario's INI.
+		/// </summary>
+		static void LoadScenarioAll(CCINIClass* pINI)
+		{
+			for (IModule* pModule : s_modules)
+				pModule->OnScenarioLoad(pINI);
 		}
 
 		static size_t Count() { return s_modules.size(); }

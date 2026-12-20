@@ -65,14 +65,7 @@
       <Optimization>Disabled</Optimization>
       <BasicRuntimeChecks>Default</BasicRuntimeChecks>
       <MinimalRebuild>false</MinimalRebuild>
-      <!--
-        MultiProcessorCompilation (/MP) disabled: 6 TUs each include the full
-        YRpp with C++20 + /Zi + /Od + Debug CRT (STL iterator debug). Parallel
-        cl.exe processes can exhaust the compiler heap on memory-constrained
-        machines (MSVC C1060 in ctype.h). Serial compilation keeps peak memory
-        to a single TU; build time is still well under a minute.
-      -->
-      <MultiProcessorCompilation>false</MultiProcessorCompilation>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <ShowIncludes>false</ShowIncludes>
     </ClCompile>
 
@@ -84,6 +77,31 @@
       <NoEntryPoint>false</NoEntryPoint>
     </Link>
   </ItemDefinitionGroup>
+
+  <!--
+    新版功能模块的可选编译开关（默认都不定义，行为与新版源码一致）：
+
+    FS_LEGACY_520_LAYOUT
+      旧版（v0.1a / 8 月构建）的触发动作 520 参数顺序是"P4=单位种类、P5=指定所属方"，
+      新版统一成"P4=所属方、P5=种类/科技"。两者的 P4/P5 刚好对调 —— 用旧版做过
+      520 计数器的地图，直接换新 DLL 会统计错对象。定义此宏即可按旧顺序解析，
+      等地图全部迁移完再去掉它。
+
+    FS_STABLE
+      UnitCounter::RenderAll 里的版本号水印（"V0.11" 红字黑底）是开发期用的
+      兜底自检。定义 FS_STABLE 后该水印被整段编译掉，玩家侧看不到版本号；
+      版本信息仍以内嵌 VERSIONINFO 资源存在。发布正式包时建议在下面的
+      Release 组写一行 FS_STABLE; 。
+
+    FS_NO_RUNWAYTAKEOFF
+      RunwayTakeoff（自定义 Locomotor CLSID 的"跑道起飞"）风险最高：它要向
+      引擎 CoRegisterClassObject 注册新 CLSID。不需要该功能时定义此宏：
+      不注册 CLSID、状态机整段停用、0x54B16C 的遥测钩子也不安装。
+      注意：0x4CCBC4 / 0x4CF6AD 两个钩子仍会安装（它们负责"忠实复现被覆盖的
+      指令"），但内部走空实现 / 还原原值，对未配置的机型零影响。
+
+    用法：把宏名加进对应 <PreprocessorDefinitions> 一行即可（分号分隔）。
+  -->
 
   <!--
     Per-configuration settings, mirroring the standard VS templates:
@@ -109,25 +127,31 @@
       <PreprocessorDefinitions>NDEBUG;SYR_VER=2;WIN32;_WINDOWS;NOMINMAX;_CRT_SECURE_NO_WARNINGS;_CRT_NONSTDC_NO_WARNINGS;FALLINGSTARS_GIT_COMMIT="$(GitCommit)";FALLINGSTARS_GIT_BRANCH="$(GitBranch)";%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
     </ClCompile>
-  </ItemDefinitionGroup>
+    <!--
+      Keep the Release link behaviour identical to Debug.
 
-  <!--
-    Stable configuration (稳定应用版). Must live after the two groups above
-    (later metadata definitions win, MSBuild).
-    - Release-style: NDEBUG + static release CRT (/MT).
-    - Defines FS_STABLE, which in code compiles FS_LOG out entirely
-      (src/Core/Logging.h) and strips the debug gate dialog / injection banner
-      (src/Hooks/DebugNotice.cpp is guarded by _DEBUG && !FS_STABLE).
-    - The only log output is the single "欢迎使用FallingstarsEX" line written
-      by the ExeRun entry hook (src/FallingStars.cpp).
-    Invoked by scripts/build_stable.bat (builds FallingStars.vcxproj directly
-    with /p:Configuration=Stable; the .sln has no Stable mapping).
-  -->
-  <ItemDefinitionGroup Condition="'$(Configuration)' == 'Stable'">
-    <ClCompile>
-      <PreprocessorDefinitions>NDEBUG;SYR_VER=2;WIN32;_WINDOWS;NOMINMAX;_CRT_SECURE_NO_WARNINGS;_CRT_NONSTDC_NO_WARNINGS;FS_STABLE;FALLINGSTARS_GIT_COMMIT="$(GitCommit)";FALLINGSTARS_GIT_BRANCH="$(GitBranch)";%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
-    </ClCompile>
+      /OPT:REF (default on for Release) discards unreferenced COMDATs, and
+      /OPT:ICF (also default on) folds identical ones. This DLL relies on two
+      things that are sensitive to both:
+
+        * REGISTER_MODULE creates an anonymous-namespace static object whose
+          ONLY reference is its own constructor side effect. That is exactly
+          what /OPT:REF is allowed to drop.
+        * DEFINE_HOOK stores raw function pointers in the custom .syhks00
+          section. /OPT:ICF can merge two identical hook bodies into one
+          address.
+
+      Symptoms when they bite: the process dies during LoadLibrary with an
+      execute fault on a garbage EIP, before DllMain-side logging can run -
+      i.e. gamemd.exe never starts.
+
+      OptimizeReferences=false / EnableCOMDATFolding=false mirror the Debug
+      configuration's linker defaults.
+    -->
+    <Link>
+      <OptimizeReferences>false</OptimizeReferences>
+      <EnableCOMDATFolding>false</EnableCOMDATFolding>
+    </Link>
   </ItemDefinitionGroup>
 
 </Project>

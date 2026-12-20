@@ -1,0 +1,42 @@
+Release
+Debug
+*.vcxproj.user
+*.vcxproj.filters
+*.sdf
+*.suo
+.vs
+.cproject
+.project
+*.aps
+*.log
+
+Nightly/
+
+DevBuild/
+
+docs/_build/
+docs/locale/.doctrees/
+*.pot
+*.mo
+
+/.vscode
+
+build
+cmake-*
+out
+.idea
+
+# Python virtual environment for docs
+.venv/
+
+# Local build intermediates / historical backups / workspace data
+/FallingStars/
+/attic/
+*.bak
+*.bak-*
+.workbuddy/
+/%SystemDrive%/
+
+# Python caches
+__pycache__/
+*.pyc

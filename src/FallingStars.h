@@ -18,11 +18,11 @@ namespace FS
 {
 
 	/// <summary>
-	/// Entry point for scenario/INI loading. Call this from a hook placed on the
-	/// game's INI-load routine (e.g. the routine that digests rulesmd/artmd) so
-	/// every registered module gets a chance to read its configuration.
-	/// See docs/Structure.md for where to wire this.
+	/// Scenario load entry: clears every module's cached game pointers, then has
+	/// them read the scenario INI. Called from the hook on
+	/// TriggerTypeClass::LoadFromINIList (0x7275D0, see FallingStars.cpp) - that
+	/// routine runs exactly once per scenario, before any trigger executes.
 	/// </summary>
-	void DispatchLoadFromINI(CCINIClass* pINI);
+	void DispatchScenarioLoad(CCINIClass* pINI);
 
 } // namespace FS

@@ -1,0 +1,70 @@
+AircraftClass.h|69|'\t'| Dive/crash flag on this aircraft — not the global Kamikaze tracker.|bool IsKamikaze;
+AircraftTypeClass.h|54|'\t'| Needs helipad/airport; independent of FlyBack.|bool AirportBound;
+AirstrikeClass.h|33|'\t'| Begin strike on target. vs ResetTarget (retarget mid-mission) / ClearTarget.|void StartMission(ObjectClass* pTarget)
+BasicStructures.h|175|''| XYWH. LTRBStruct is left/top/right/bottom edges.|struct RectangleStruct
+BuildingClass.h|78|'\t'| Powered/online transition; pairs with GoOffline / WasOnline.|void GoOnline()
+BuildingClass.h|100|'\t'| Clear after contents died/chrono'd — not UnloadBunker.|void ClearBunker()
+BuildingTypeClass.h|58|'\t'| UndeploysInto / vehicle-building hybrid check — not “is a UnitType”.|bool IsVehicle() const
+CCINIClass.h|77|'\t'| Read* takes explicit default; Get* uses buffer/value as default (in-out).|int ReadString(const char* pSection, const char* pKey, const char* pDefault, cha
+CD.h|23|'\t'| Current disc: 0=RA2 Allied, 1=RA2 Soviet, 2=YR.|int GetCDNumber()
+CRC.h|12|''| Incremental hasher: feed via operator(), then Value() / operator int.|class CRCEngine
+DiskLaserClass.h|38|'\t'| Create/attach disk-laser beam for this shot. Not TechnoClass::Fire.|void Fire(TechnoClass* pOwner, TechnoClass* pTarget, WeaponTypeClass* pWeapon, i
+DisplayClass.h|54|'\t'| Apply Action to cell/object (cursor pipeline); DecideAction only picks the Action.|virtual bool ConvertAction(const CellStruct& cell, bool bShrouded, ObjectClass* 
+DropListClass.h|25|'\t'| nSomeHeight = expanded list pixel height; Up/Down SHP for drop button.|DropListClass(unsigned int nID, wchar_t* pText, int nMaxLength, TextPrintType eT
+EventClass.h|22|'\t'| Outgoing submit queue — AddEvent/OutList.Add.|DEFINE_REFERENCE((QueueClass<EventClass, MAX_EVENTS>), OutList, 0x00A802C8)
+FactoryClass.h|41|'\t'| Queue/request build; StartProduction actually begins the current item.|bool DemandProduction(TechnoTypeClass const* pType, HouseClass* pOwner, bool sho
+Fundamentals.h|20|'\t'| CellHeight ≈ diagonal leptons / 2 / sin(60°) = 256 * sqrt(2/3).|constexpr int LevelHeight = 104;
+Fundamentals.h|25|'\t'| cot(60°) * diagonal leptons / 2 ≈ tan(30°) * 362.03 * 0.5.|constexpr int LeptonsPerCell = 256;
+GeneralDefinitions.h|290|''| Trigger re-arm policy after fire (Volatile / Semi / Persistent).|enum class TriggerPersistence : unsigned int
+GetCDClass.h|14|'\t'| Global CD-drive scan result (layout mirrors CDDriveManagerClass).|DEFINE_REFERENCE(GetCDClass, Instance, 0xA8E8E8u)
+GetCDClass.h|19|'\t'| Per letter A–Z: drive identity as int + 'A', or empty slot.|int Drives[26];
+GScreenClass.h|32|'\t'| Process-lifetime once. Init / Init_Clear are per-session.|virtual void One_Time() RX;
+GScreenClass.h|51|'\t'| Full frame path. Blit-only: DoBlit / UpdatePrimarySurface (same addr).|void Render() { JMP_THIS(0x4F4480); }
+Helpers\EnumFlags.h|11|''| Temporary wrapper so flag enums can participate in bitwise expressions.|template <typename T> requires std::is_enum_v<T>
+Helpers\Macro.h|11|''| Register value. Stack/frame: GET_STACK / GET_BASE.|#define GET(clsname, var, reg) \
+Helpers\Macro.h|15|''| Prefer LEA/REF over GET_STACK for non-pointers.|#define LEA_STACK(clsname, var, offset) \
+Helpers\VTable.h|11|''| Pointers only — never Set on a stack/value object. Declare addresses on each class, not here.|namespace VTable
+HouseClass.h|491|'\t'| Prereq counters on gain; RegisterLoss is the death/loss mirror.|void RegisterGain(TechnoClass* pTechno, bool ownerChange)
+InfantryClass.h|38|'\t'| Sequence anim (prone/fire/…); not Techno/AnimClass::PlayAnim.|virtual bool PlayAnim(Sequence index, bool force = false, bool randomStartFrame 
+InfantryTypeClass.h|79|'\t'| Sequence frame when standing / prone primary fire applies.|int FireUp;
+Interfaces.h|182|'\t'| Ordered to move. Is_Moving_Now / Is_Really_Moving_Now are stricter.|virtual bool __stdcall Is_Moving() = 0;
+IPX.h|9|''| Raw IPX address bytes. Session / packet code wraps higher-level use.|class IPXAddressClass
+LinkClass.h|24|'\t'| Clear Next/Previous only — does NOT relink neighbors. Use Remove() to splice out.|virtual void Zap() { JMP_THIS(0x5565F0); }
+LoadProgressManager.h|19|'\t'| Art/draw helper. MP progress numbers live on ProgressScreenClass.|DEFINE_REFERENCE(LoadProgressManager*, Instance, 0xABC9BCu)
+LocomotionClass.h|164|'\t'| Owning foot; LinkedTo is the piggyback/link peer when used.|FootClass* Owner;
+MapClass.h|281|'\t'| Core splash damage at coords. Not TechnoClass::Fire / ObjectClass::ReceiveDamage alone.|static DamageAreaResult __fastcall DamageArea(
+MapClass.h|358|'\t'| Nearby_Location / AI build eval — terrain/buildings/overlays/ramps in rect.|bool IsAreaFree(RectangleStruct* pRect, int houseID)
+MapClass.h|365|'\t'| Firestorm obstacle along a line. vs FindFirstObstacle (cliff/wall).|CoordStruct* FindFirstFirestorm(
+MissionClass.h|18|'\t\t'| Find / FindIndex share one EXE entry — returns control* or Mission index by cast.|static MissionControlClass* __fastcall Find(const char* pName)
+MissionClass.h|60|'\t'| Stash current + set temp mission/targets; restore with Mission_Revert.|virtual void Override_Mission(Mission mission, AbstractClass* target, AbstractCl
+MixFileClass.h|85|'\t'| Load/cached blob; forceShapeCache for SHP cache path.|static void* Retrieve(char* name, bool forceShapeCache)
+ObjectClass.h|157|'\t'| Same coords/cell as GetMapCoords/GetCell in practice; keep call sites consistent.|virtual CellStruct* GetMapCoordsAgain(CellStruct* pUCell) const R0;
+ObjectTypeClass.h|40|'\t'| Factory for instances; pair delete with game rules (see Memory.h / GameDelete).|virtual ObjectClass* CreateObject(HouseClass* pOwner) = 0;
+OverlayClass.h|49|'\t'| Tiberium kind for ore/gem overlays; not Ore / OreValue.|static int __fastcall GetTiberiumType(int overlayTypeIndex)
+PreviewClass.h|23|'\t'| Bake from map — not ReadPreview/ReadPCXPreview.|void GeneratePreviewImage() JMP_THIS(0x641140);
+ProgressScreenClass.h|29|'\t'| Owns load-screen art/draw; this class owns MP progress numbers.|LoadProgressManager *LoadManager;
+RadioClass.h|31|'\t'| Like SendCommand but passes/returns AbstractClass* payload.|virtual RadioCommand SendCommandWithData(RadioCommand command, AbstractClass* &p
+Straws.h|105|''| Control: compress vs decompress mode.|class LCWStraw : public Straw
+SuperClass.h|55|'\t'| Immediate fire at cell. vs ClickFire (UI/warning path first).|void Launch(const CellStruct& cell, bool isPlayer)
+Surface.h|29|'\t'| Full-surface blit — not CopyFrom/CopyFromPart.|virtual bool CopyFromWhole(Surface* pSrc, bool bUnk1, bool bUnk2) R0;
+TActionClass.h|49|'\t'| How to parse args (team/tag/waypoint/…).|static int GetMode(int actionKind)
+TargetClass.h|82|'\t'| Encode CoordStruct → cell index (X/256 + 1000*(Y/256)).|explicit TargetClass(const CoordStruct& coord)
+TechnoClass.h|213|'\t'| Ready-to-cloak check; pair with ShouldNotBeCloaked (force-uncloak / blocked).|virtual bool IsReadyToCloak() const JMP_THIS(0x6FBDC0);
+TechnoClass.h|297|'\t'| Actually fires; check GetFireError first. Not the same as ReceiveDamage/Detonate.|virtual BulletClass* Fire(AbstractClass* pTarget, int nWeaponIndex) R0;
+TechnoClass.h|300|'\t'| Transfers ownership (house counters/UI); not a plain Owner= write.|virtual bool SetOwningHouse(HouseClass* pHouse, bool announce = true) R0;
+TechnoClass.h|308|'\t'| Deployed-form weapon; vs GetTurretWeapon / GetWeapon(slot).|virtual WeaponStruct* GetDeployWeapon() const R0;
+TemporalClass.h|39|'\t'| Full release (cleanup + notify). vs JustLetGo (lighter) / Detach (pointer only).|void LetGo()
+TiberiumClass.h|118|'\t'| Spread queue vs growth queue — distinct timers/nodes.|DECLARE_PROPERTY(TiberiumLogic, SpreadLogic);
+Timer.h|82|'\t'| Finished while still armed; Expired also true when Stop/Pause.|bool Completed() const
+TransitionTimer.h|19|'\t'| State1/State2 bit pairs; StartTimer** set the matching transition.|bool AreStates11()
+TransitionTimer.h|44|'\t'| Progress 0..1. Finished check: IsTimerFinished / SetToDone.|double PercentageDone()
+UI.h|20|'\t'| Modal dialog open/close. FocusOnWindow does not begin a dialog.|static HWND __fastcall BeginDialog(LPCTSTR lpName, Callback windProc, DWORD dwUn
+UnitClass.h|88|'\t'| Crash/ram decision vs target (not pathfinding).|bool ShouldCrashIt(TechnoClass* pTarget) JMP_THIS(0x7438F0);
+Unsorted.h|738|'\t'| Tactical map update/draw; cleared behind full-screen dialogs.|DEFINE_REFERENCE(bool, TacticalActive, 0xA8E378)
+Vault.h|61|''| Mouse-move elementID hotspots (ACB / tabs / repair-sell). Do not include this file.|#define egui_ACB_Collapser 0x80F0
+VocClass.h|60|'\t'| 2D/UI sound (pan+volume); not positional. n = VocClass::Array index.|static void __fastcall PlayGlobal(int n, int Panning, float Volume, AudioControl
+VocClass.h|64|'\t'| World-positioned SFX at coords. vs PlayGlobal / PlayIndexAtPos.|static void __fastcall PlayAt(int n, const CoordStruct& coords, AudioController*
+VoxClass.h|53|'\t'| Positional EVA (3D). Not the UI/sidebar Play/PlayIndex path.|static void __fastcall PlayAtPos(int index, CoordStruct *pCoords, DWORD dwUnk = 
+WalkLocomotionClass.h|16|'\t'| Virtuals are on ILocomotion / IPiggyback; this header exposes layout.|virtual ~WalkLocomotionClass() RX;
+WaveClass.h|29|'\t'| Mag-beam draw path. Sonic/laser use Draw_NonMagnetic.|void Draw_Magnetic(const CoordStruct& xyzFrom, const CoordStruct& xyzTo)
+WWMouseClass.h|49|'\t'| Visibility. Capture/Release owns the OS/software mouse.|virtual void HideCursor()

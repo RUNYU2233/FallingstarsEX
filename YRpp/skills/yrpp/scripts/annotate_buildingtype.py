@@ -1,0 +1,281 @@
+#!/usr/bin/env python3
+"""Add bilingual trailing comments to BuildingTypeClass.h properties."""
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+COMMENTS = {
+    "int ArrayIndex;": "Index in BuildingTypeClass::Array. / 在 BuildingTypeClass::Array 中的索引。",
+    "CellStruct* FoundationData;": "Foundation cell offsets. / 地基格子偏移表。",
+    "SHPStruct* Buildup;": "Build-up SHP art. / 建造过程 SHP。",
+    "bool BuildupLoaded;": "Buildup SHP loaded. / Buildup 是否已加载。",
+    "BuildCat BuildCat;": "Build category (sidebar tab). / 建造分类（侧栏页）。",
+    "CoordStruct HalfDamageSmokeLocation1;": "Half-damage smoke point 1. / 半伤烟雾点 1。",
+    "CoordStruct HalfDamageSmokeLocation2;": "Half-damage smoke point 2. / 半伤烟雾点 2。",
+    "DWORD align_E24;": "Alignment padding. / 对齐填充。",
+    "double GateCloseDelay;": "Gate close delay. / 闸门关闭延迟。",
+    "int LightVisibility;": "Light visibility radius. / 灯光可见半径。",
+    "int LightIntensity;": "Light intensity. / 灯光强度。",
+    "int LightRedTint;": "Light red tint. / 灯光红色分量。",
+    "int LightGreenTint;": "Light green tint. / 灯光绿色分量。",
+    "int LightBlueTint;": "Light blue tint. / 灯光蓝色分量。",
+    "Point2D PrimaryFirePixelOffset;": "Primary muzzle pixel offset. / 主武器枪口像素偏移。",
+    "Point2D SecondaryFirePixelOffset;": "Secondary muzzle pixel offset. / 副武器枪口像素偏移。",
+    "OverlayTypeClass* ToOverlay;": "Overlay placed when built (walls). / 建造后放置的覆盖物。",
+    "IsometricTileTypeClass* ToTile;": "Iso tile placed when built. / 建造后放置的等距图块。",
+    "char BuildupFile [0x10];": "Buildup SHP filename. / Buildup SHP 文件名。",
+    "int BuildupSound;": "Build-up sound index. / 建造音效索引。",
+    "int PackupSound;": "Pack-up / undeploy sound. / 收起/解除部署音效。",
+    "int CreateUnitSound;": "Unit exit/create sound. / 单位产出音效。",
+    "int UnitEnterSound;": "Unit enter dock sound. / 单位进入停靠音效。",
+    "int UnitExitSound;": "Unit leave dock sound. / 单位离开停靠音效。",
+    "int WorkingSound;": "Powered/working loop sound. / 运转循环音效。",
+    "int NotWorkingSound;": "Unpowered / idle sound. / 断电/停转音效。",
+    "char PowersUpBuilding [0x18];": "Building ID this powers up. / 所升级的建筑 ID。",
+    "UnitTypeClass* FreeUnit;": "Free unit spawned with building (MCV). / 随建筑赠送的单位。",
+    "InfantryTypeClass* SecretInfantry;": "Secret lab infantry unlock. / 秘密实验室步兵解锁。",
+    "UnitTypeClass* SecretUnit;": "Secret lab unit unlock. / 秘密实验室载具解锁。",
+    "BuildingTypeClass* SecretBuilding;": "Secret lab building unlock. / 秘密实验室建筑解锁。",
+    "int field_EB0;": "Unknown. / 未知。",
+    "int Adjacent;": "Base-normal adjacency range. / BaseNormal 邻接范围。",
+    "AbstractType Factory;": "Factory produced abstract kind. / 工厂产出的抽象类型。",
+    "CoordStruct TargetCoordOffset;": "Targeting coord offset. / 瞄准坐标偏移。",
+    "CoordStruct ExitCoord;": "Unit exit coordinate offset. / 单位出场坐标偏移。",
+    "CellStruct* FoundationOutside;": "Outside-foundation cells. / 地基外侧格子。",
+    "int field_ED8;": "Unknown. / 未知。",
+    "int DeployFacing;": "Facing after deploy. / 部署后朝向。",
+    "int PowerBonus;": "Power provided. / 供电量。",
+    "int PowerDrain;": "Power consumed. / 耗电量。",
+    "int ExtraPowerBonus;": "Extra power when upgraded. / 升级额外供电。",
+    "int ExtraPowerDrain;": "Extra drain when upgraded. / 升级额外耗电。",
+    "Foundation Foundation;": "Foundation size enum. / 地基尺寸枚举。",
+    "int Height;": "Building height (logic). / 建筑高度（逻辑）。",
+    "int OccupyHeight;": "Occupation height. / 占用高度。",
+    "int MidPoint;": "Foundation mid-point helper. / 地基中点辅助。",
+    "int DoorStages;": "Door animation stages. / 门动画阶段数。",
+    "BuildingAnimFrameStruct BuildingAnimFrame[6];": "Per-slot anim frame data. / 各槽动画帧数据。",
+    "BuildingAnimStruct BuildingAnim[0x15];": "Building anim definitions. / 建筑动画定义。",
+    "int Upgrades;": "Max upgrade slots. / 最大升级槽数。",
+    "SHPStruct* DeployingAnim;": "Deploying SHP. / 部署动画 SHP。",
+    "bool DeployingAnimLoaded;": "DeployingAnim loaded. / 部署动画已加载。",
+    "SHPStruct* UnderDoorAnim;": "Under-door SHP. / 门下动画。",
+    "bool UnderDoorAnimLoaded;": "UnderDoorAnim loaded. / 门下动画已加载。",
+    "SHPStruct* Rubble;": "Rubble SHP when destroyed. / 毁坏瓦砾 SHP。",
+    "bool RubbleLoaded;": "Rubble loaded. / 瓦砾已加载。",
+    "SHPStruct* RoofDeployingAnim;": "Roof deploy SHP. / 屋顶部署动画。",
+    "bool RoofDeployingAnimLoaded;": "RoofDeployingAnim loaded. / 屋顶部署动画已加载。",
+    "SHPStruct* UnderRoofDoorAnim;": "Under-roof door SHP. / 屋顶门下动画。",
+    "bool UnderRoofDoorAnimLoaded;": "UnderRoofDoorAnim loaded. / 屋顶门下动画已加载。",
+    "SHPStruct* DoorAnim;": "Door SHP. / 门动画 SHP。",
+    "SHPStruct* SpecialZOverlay;": "Special Z overlay SHP. / 特殊 Z 覆盖 SHP。",
+    "int SpecialZOverlayZAdjust;": "Z adjust for special overlay. / 特殊覆盖 Z 调整。",
+    "SHPStruct* BibShape;": "Bib SHP under building. / 建筑底座 Bib SHP。",
+    "bool BibShapeLoaded;": "BibShape loaded. / Bib 已加载。",
+    "int NormalZAdjust;": "Normal draw Z adjust. / 常规绘制 Z 调整。",
+    "int AntiAirValue;": "AI AA threat value. / AI 防空威胁值。",
+    "int AntiArmorValue;": "AI anti-armor value. / AI 反甲威胁值。",
+    "int AntiInfantryValue;": "AI anti-infantry value. / AI 反步兵威胁值。",
+    "Point2D ZShapePointMove;": "Z-shape point move. / Z 形点移动。",
+    "int unknown_1538;": "Unknown. / 未知。",
+    "int unknown_153C;": "Unknown. / 未知。",
+    "int unknown_1540;": "Unknown. / 未知。",
+    "int unknown_1544;": "Unknown. / 未知。",
+    "WORD ExtraLight;": "Extra light contribution. / 额外光照贡献。",
+    "bool TogglePower;": "Player can toggle power. / 可切换供电。",
+    "bool HasSpotlight;": "Has spotlight. / 有探照灯。",
+    "bool IsTemple;": "Temple / special campaign flag. / 神庙/战役特殊标记。",
+    "bool IsPlug;": "Plug building. / Plug 建筑。",
+    "bool HoverPad;": "Hover land pad. / 悬浮停机坪。",
+    "bool BaseNormal;": "Counts for base adjacency. / 计入基地邻接。",
+    "bool EligibileForAllyBuilding;": "Eligible as ally building (typo in vanilla name). / 可作为盟友建筑（原版拼写错误）。",
+    "bool EligibleForDelayKill;": "Eligible for delayed kill. / 可延迟击杀。",
+    "bool NeedsEngineer;": "Needs engineer to capture/activate. / 需要工程师。",
+    "int CaptureEvaEvent;": "EVA event on capture. / 被占领时 EVA。",
+    "int ProduceCashStartup;": "Oil derrick startup cash. / 油井启动资金。",
+    "int ProduceCashAmount;": "Periodic cash amount. / 周期性产钱量。",
+    "int ProduceCashDelay;": "Frames between cash ticks. / 产钱间隔帧。",
+    "int InfantryGainSelfHeal;": "Infantry self-heal granted. / 提供的步兵自愈。",
+    "int UnitsGainSelfHeal;": "Vehicle self-heal granted. / 提供的载具自愈。",
+    "int RefinerySmokeFrames;": "Refinery smoke anim frames. / 矿场烟雾动画帧。",
+    "bool Bib;": "Has bib footprint. / 有 Bib 底座。",
+    "bool Wall;": "Is wall segment. / 是墙段。",
+    "bool Capturable;": "Can be captured. / 可被占领。",
+    "bool Powered;": "Requires power to function. / 需要电力才能运转。",
+    "bool PoweredSpecial;": "Special powered behavior. / 特殊供电行为。",
+    "bool Overpowerable;": "Can be overpowered. / 可被超负荷。",
+    "bool Spyable;": "Can be spied. / 可被渗透。",
+    "bool CanC4;": "Can be C4'd. / 可被 C4。",
+    "bool WantsExtraSpace;": "Wants extra placement space. / 放置需要额外空间。",
+    "bool Unsellable;": "Cannot be sold. / 不可出售。",
+    "bool ClickRepairable;": "Click-repairable. / 可点击维修。",
+    "bool CanBeOccupied;": "Infantry can occupy. / 步兵可进驻。",
+    "bool CanOccupyFire;": "Occupants can fire. / 驻军可开火。",
+    "int MaxNumberOccupants;": "Max occupants. / 最大驻军数。",
+    "bool ShowOccupantPips;": "Show occupant pips. / 显示驻军点数。",
+    "Point2D MuzzleFlash[0xA];": "Occupant/muzzle flash points. / 驻军/枪口闪光点。",
+    "Point2D DamageFireOffset[8];": "Damage fire effect offsets. / 受损火焰特效偏移。",
+    "Point2D QueueingCell;": "Rally/queue cell offset. / 集结点/排队格偏移。",
+    "int NumberImpassableRows;": "Impassable foundation rows. / 不可通过地基行数。",
+    "Point2D RemoveOccupy[8];": "Cells to clear on occupy. / 进驻时清除的格子。",
+    "Point2D AddOccupy[8];": "Cells to mark on occupy. / 进驻时标记的格子。",
+    "bool Radar;": "Provides radar. / 提供雷达。",
+    "bool SpySat;": "Spy satellite uplink. / 间谍卫星。",
+    "bool ChargeAnim;": "Uses charge animation. / 使用充能动画。",
+    "bool IsAnimDelayedFire;": "Anim-delayed fire. / 动画延迟开火。",
+    "bool SiloDamage;": "Silo damage rules. / 筒仓伤害规则。",
+    "bool UnitRepair;": "Repairs vehicles. / 维修载具。",
+    "bool UnitReload;": "Reloads ammo. / 装填弹药。",
+    "bool Bunker;": "Battle bunker. / 战斗碉堡。",
+    "bool Cloning;": "Cloning vat. / 克隆缸。",
+    "bool Grinding;": "Grinder. / 粉碎机。",
+    "bool UnitAbsorb;": "Absorbs vehicles (bio reactor). / 吸收载具（生化反应炉）。",
+    "bool InfantryAbsorb;": "Absorbs infantry. / 吸收步兵。",
+    "bool SecretLab;": "Secret lab. / 秘密实验室。",
+    "bool DoubleThick;": "Double-thick drawing. / 双倍厚度绘制。",
+    "bool Flat;": "Flat (no height). / 扁平（无高度）。",
+    "bool DockUnload;": "Dock unload point. / 停靠卸载点。",
+    "bool Recoilless;": "Recoilless turret. / 无后坐炮塔。",
+    "bool HasStupidGuardMode;": "Legacy stupid guard mode. / 旧版笨拙警戒。",
+    "bool BridgeRepairHut;": "Bridge repair hut. / 修桥小屋。",
+    "bool Gate;": "Is gate. / 是闸门。",
+    "bool SAM;": "SAM site. / 防空导弹。",
+    "bool ConstructionYard;": "Construction yard. / 建造厂。",
+    "bool NukeSilo;": "Nuke silo. / 核弹井。",
+    "bool Refinery;": "Ore refinery. / 矿石精炼厂。",
+    "bool Weeder;": "Weed-consuming building. / 除草相关建筑。",
+    "bool WeaponsFactory;": "War factory. / 战争工厂。",
+    "bool LaserFencePost;": "Laser fence post. / 激光围栏柱。",
+    "bool LaserFence;": "Laser fence segment. / 激光围栏段。",
+    "bool FirestormWall;": "Firestorm wall. / 火风暴墙。",
+    "bool Hospital;": "Hospital. / 医院。",
+    "bool Armory;": "Armory / veteran academy. / 军械库。",
+    "bool EMPulseCannon;": "EMP cannon. / 电磁脉冲炮。",
+    "bool TickTank;": "Tick tank deployable. / 蜱式坦克可部署。",
+    "bool TurretAnimIsVoxel;": "Turret anim is voxel. / 炮塔动画为体素。",
+    "bool BarrelAnimIsVoxel;": "Barrel anim is voxel. / 炮管动画为体素。",
+    "bool CloakGenerator;": "Cloak generator. / 隐形发生器。",
+    "bool SensorArray;": "Sensor array. / 传感器阵列。",
+    "bool ICBMLauncher;": "ICBM launcher. / 洲际导弹发射井。",
+    "bool Artillary;": "Artillery (vanilla spelling). / 火炮（原版拼写）。",
+    "bool Helipad;": "Helipad. / 停机坪。",
+    "bool OrePurifier;": "Ore purifier. / 矿石提纯器。",
+    "bool FactoryPlant;": "Industrial plant cost bonus. / 工业厂成本加成。",
+    "float InfantryCostBonus;": "Infantry cost multiplier. / 步兵成本倍率。",
+    "float UnitsCostBonus;": "Vehicle cost multiplier. / 载具成本倍率。",
+    "float AircraftCostBonus;": "Aircraft cost multiplier. / 飞机成本倍率。",
+    "float BuildingsCostBonus;": "Building cost multiplier. / 建筑成本倍率。",
+    "float DefensesCostBonus;": "Defense cost multiplier. / 防御建筑成本倍率。",
+    "bool GDIBarracks;": "Allied barracks role. / 盟军兵营角色。",
+    "bool NODBarracks;": "Soviet barracks role. / 苏军兵营角色。",
+    "bool YuriBarracks;": "Yuri barracks role. / 尤里兵营角色。",
+    "float ChargedAnimTime;": "Charge anim duration factor. / 充能动画时长因子。",
+    "int DelayedFireDelay;": "Delayed fire frames. / 延迟开火帧数。",
+    "int SuperWeapon;": "Primary superweapon index (-1 none). / 主超级武器索引。",
+    "int SuperWeapon2;": "Secondary superweapon index. / 副超级武器索引。",
+    "int GateStages;": "Gate animation stages. / 闸门动画阶段。",
+    "int PowersUpToLevel;": "Upgrade target level. / 升级目标等级。",
+    "bool DamagedDoor;": "Damaged door graphics. / 损坏门图形。",
+    "bool InvisibleInGame;": "Invisible in-game. / 游戏中不可见。",
+    "bool TerrainPalette;": "Uses terrain palette. / 使用地形色盘。",
+    "bool PlaceAnywhere;": "Ignore normal placement rules. / 忽略常规放置规则。",
+    "bool ExtraDamageStage;": "Extra damage art stage. / 额外受损美术阶段。",
+    "bool AIBuildThis;": "AI may build this. / AI 可建造。",
+    "bool IsBaseDefense;": "Counts as base defense. / 算作基地防御。",
+    "BYTE CloakRadiusInCells;": "Cloak generator radius. / 隐形发生器半径。",
+    "bool ConcentricRadialIndicator;": "Concentric range indicator. / 同心圆范围指示。",
+    "int PsychicDetectionRadius;": "Psychic detection radius. / 心灵探测半径。",
+    "int BarrelStartPitch;": "Barrel start pitch. / 炮管起始俯仰。",
+    "char VoxelBarrelFile [0x1C];": "Voxel barrel file name. / 体素炮管文件名。",
+    "CoordStruct VoxelBarrelOffsetToPitchPivotPoint;": "Voxel barrel pitch pivot. / 体素炮管俯仰枢轴。",
+    "CoordStruct VoxelBarrelOffsetToRotatePivotPoint;": "Voxel barrel rotate pivot. / 体素炮管旋转枢轴。",
+    "CoordStruct VoxelBarrelOffsetToBuildingPivotPoint;": "Voxel barrel building pivot. / 体素炮管相对建筑枢轴。",
+    "CoordStruct VoxelBarrelOffsetToBarrelEnd;": "Voxel barrel end offset. / 体素炮管末端偏移。",
+    "bool DemandLoad;": "Demand-load art. / 按需加载美术。",
+    "bool DemandLoadBuildup;": "Demand-load buildup. / 按需加载建造动画。",
+    "bool FreeBuildup;": "Free buildup art. / 释放建造动画。",
+    "bool IsThreatRatingNode;": "Threat-rating graph node. / 威胁评分图节点。",
+    "bool PrimaryFireDualOffset;": "Dual primary fire offsets. / 双主武器开火偏移。",
+    "bool ProtectWithWall;": "Auto wall protection. / 自动围墙保护。",
+    "bool CanHideThings;": "Can hide contents. / 可隐藏内容。",
+    "bool CrateBeneath;": "Crate under building. / 建筑下有箱子。",
+    "bool LeaveRubble;": "Leave rubble on death. / 死亡留下瓦砾。",
+    "bool CrateBeneathIsMoney;": "Under-crate is money. / 下方箱子是金钱。",
+    "char TheaterSpecificID [0x13];": "Theater-specific art ID. / 剧场相关美术 ID。",
+    "int NumberOfDocks;": "Number of dock slots. / 停靠位数量。",
+    "VectorClass<CoordStruct> DockingOffsets;": "Per-dock coordinate offsets. / 各停靠位坐标偏移。",
+}
+
+STRUCT_COMMENTS = {
+    "char Anim[0x10];": "Healthy anim name. / 完好动画名。",
+    "char Damaged[0x10];": "Damaged anim name. / 受损动画名。",
+    "char Garrisoned[0x10];": "Garrisoned anim name. / 驻守动画名。",
+    "Point2D Position;": "Anim draw offset. / 动画绘制偏移。",
+    "int ZAdjust;": "Anim Z adjust. / 动画 Z 调整。",
+    "int YSort;": "Anim Y sort. / 动画 Y 排序。",
+    "bool Powered;": "Requires power. / 需要电力。",
+    "bool PoweredLight;": "Requires power for light. / 灯光需要电力。",
+    "bool PoweredEffect;": "Requires power for effect. / 特效需要电力。",
+    "bool PoweredSpecial;": "Requires power for special. / 特殊效果需要电力。",
+    "DWORD dwUnknown;": "Unknown. / 未知。",
+    "int FrameCount;": "Anim frame count. / 动画帧数。",
+    "int FrameDuration;": "Ticks per frame. / 每帧持续 tick。",
+}
+
+
+def annotate_line(line: str, table: dict[str, str]) -> str:
+    if "//" in line:
+        return line
+    stripped = line.strip()
+    if stripped in table:
+        return f"{line} // {table[stripped]}"
+    return line
+
+
+def main() -> None:
+    path = Path("YRpp/BuildingTypeClass.h")
+    lines = path.read_text(encoding="utf-8").splitlines()
+    out: list[str] = []
+    in_struct = False
+    for line in lines:
+        if line.startswith("struct Building"):
+            in_struct = True
+        if in_struct and line.startswith("class "):
+            in_struct = False
+        table = STRUCT_COMMENTS if in_struct else COMMENTS
+        out.append(annotate_line(line, table))
+
+    text = "\n".join(out) + "\n"
+    replacements = [
+        (
+            "void ClearBuildUp()",
+            "void ClearBuildUp() // Free buildup art. / 释放建造过程美术。",
+        ),
+        (
+            "bool IsVehicle() const",
+            "bool IsVehicle() const // Vehicle-like building (gunboat etc.). / 载具式建筑。",
+        ),
+        (
+            "short GetFoundationWidth() const",
+            "short GetFoundationWidth() const // Foundation width in cells. / 地基宽度（格）。",
+        ),
+        (
+            "short GetFoundationHeight(bool bIncludeBib) const",
+            "short GetFoundationHeight(bool bIncludeBib) const // Foundation height; optional bib. / 地基高度；可选含 Bib。",
+        ),
+        (
+            "bool CanPlaceHere(CellStruct* cell, HouseClass* owner) const",
+            "bool CanPlaceHere(CellStruct* cell, HouseClass* owner) const // Placement legality check. / 放置合法性检查。",
+        ),
+    ]
+    for old, new in replacements:
+        if old in text and f"{old} //" not in text:
+            text = text.replace(old, new, 1)
+
+    path.write_text(text, encoding="utf-8")
+    bi = sum(1 for ln in text.splitlines() if re.search(r"//.*/\s*[\u4e00-\u9fff]", ln))
+    print(f"BuildingTypeClass bilingual lines: {bi}")
+
+
+if __name__ == "__main__":
+    main()
